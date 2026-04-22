@@ -34,6 +34,7 @@ import { type DustFullInfo, type UtxoWithMeta } from './v1/types/Dust.js';
 import { type AnyTransaction } from './v1/types/ledger.js';
 import { type BaseV1Configuration, type DefaultV1Configuration, type V1Variant, V1Builder } from './v1/V1Builder.js';
 import { type WalletSyncUpdate } from './v1/Sync.js';
+import { type FastSyncSnapshot, loadCoreWalletFromSnapshot } from './v1/FastSync.js';
 
 import { type TransactionHistoryService } from './v1/TransactionHistory.js';
 
@@ -183,6 +184,10 @@ export interface CustomizedDustWalletClass<
     dustParameters: DustParameters,
   ): CustomizedDustWallet<TStartAux, TTransaction, TSyncUpdate, TSerialized>;
   restore(serializedState: TSerialized): CustomizedDustWallet<TStartAux, TTransaction, TSyncUpdate, TSerialized>;
+  startWithFastSync(
+    secretKey: DustSecretKey,
+    snapshot: FastSyncSnapshot,
+  ): CustomizedDustWallet<TStartAux, TTransaction, TSyncUpdate, TSerialized>;
 }
 
 export type DustWallet = CustomizedDustWallet<DustSecretKey, FinalizedTransaction, WalletSyncUpdate, string>;
@@ -244,6 +249,18 @@ export function CustomDustWallet<
         [V1Tag].variant.deserializeState(serializedState)
         .pipe(Either.getOrThrow);
       return CustomDustWalletImplementation.startFirst(CustomDustWalletImplementation, deserialized);
+    }
+
+    // Opt-in fast-sync init (Option D: delegated snapshot). Additive; default
+    // init paths above are untouched. Deleting this method restores the
+    // default surface bit-identically.
+    static startWithFastSync(secretKey: DustSecretKey, snapshot: FastSyncSnapshot): CustomDustWalletImplementation {
+      const coreWallet = loadCoreWalletFromSnapshot(
+        secretKey,
+        snapshot,
+        CustomDustWalletImplementation.configuration.networkId,
+      );
+      return CustomDustWalletImplementation.startFirst(CustomDustWalletImplementation, coreWallet);
     }
 
     readonly state: rx.Observable<DustWalletState<TSerialized>>;
