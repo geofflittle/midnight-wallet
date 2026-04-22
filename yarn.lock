@@ -2172,12 +2172,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@midnight-ntwrk/ledger-v8@npm:^8.0.3":
-  version: 8.0.3
-  resolution: "@midnight-ntwrk/ledger-v8@npm:8.0.3"
-  checksum: 10c0/a6890ca065285961969f272423b813293b4b1d5af1bb4ac6f404a0ff1f3f8fedb69ec5f1f2c05ab1e67a3e6623d23e7db1cacbe0b6ed847f09e1e2ab64f3c756
+"@midnight-ntwrk/ledger-v8@portal:/Users/geofflittle/code/midnight-ledger/ledger-wasm/pkg-bundler::locator=%40midnight-ntwrk%2Fwallet-sdk-monorepo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@midnight-ntwrk/ledger-v8@portal:/Users/geofflittle/code/midnight-ledger/ledger-wasm/pkg-bundler::locator=%40midnight-ntwrk%2Fwallet-sdk-monorepo%40workspace%3A."
   languageName: node
-  linkType: hard
+  linkType: soft
 
 "@midnight-ntwrk/midnight-js-network-id@npm:^3.1.0":
   version: 3.2.0

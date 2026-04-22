@@ -34,7 +34,12 @@ import { type DustFullInfo, type UtxoWithMeta } from './v1/types/Dust.js';
 import { type AnyTransaction } from './v1/types/ledger.js';
 import { type BaseV1Configuration, type DefaultV1Configuration, type V1Variant, V1Builder } from './v1/V1Builder.js';
 import { type WalletSyncUpdate } from './v1/Sync.js';
-import { type FastSyncSnapshot, loadCoreWalletFromSnapshot } from './v1/FastSync.js';
+import {
+  type FastSyncGlobalSnapshot,
+  type FastSyncSnapshot,
+  loadCoreWalletFromGlobalSnapshot,
+  loadCoreWalletFromSnapshot,
+} from './v1/FastSync.js';
 
 import { type TransactionHistoryService } from './v1/TransactionHistory.js';
 
@@ -188,6 +193,10 @@ export interface CustomizedDustWalletClass<
     secretKey: DustSecretKey,
     snapshot: FastSyncSnapshot,
   ): CustomizedDustWallet<TStartAux, TTransaction, TSyncUpdate, TSerialized>;
+  startWithFastSyncSelfCustody(
+    secretKey: DustSecretKey,
+    snapshot: FastSyncGlobalSnapshot,
+  ): CustomizedDustWallet<TStartAux, TTransaction, TSyncUpdate, TSerialized>;
 }
 
 export type DustWallet = CustomizedDustWallet<DustSecretKey, FinalizedTransaction, WalletSyncUpdate, string>;
@@ -256,6 +265,21 @@ export function CustomDustWallet<
     // default surface bit-identically.
     static startWithFastSync(secretKey: DustSecretKey, snapshot: FastSyncSnapshot): CustomDustWalletImplementation {
       const coreWallet = loadCoreWalletFromSnapshot(
+        secretKey,
+        snapshot,
+        CustomDustWalletImplementation.configuration.networkId,
+      );
+      return CustomDustWalletImplementation.startFirst(CustomDustWalletImplementation, coreWallet);
+    }
+
+    // Opt-in fast-sync init (Option B: self-custody / zero-trust). Server
+    // never sees the secret key; client specializes a shared no_collapse
+    // snapshot locally via replayPerWalletOnly + replayEvents.
+    static startWithFastSyncSelfCustody(
+      secretKey: DustSecretKey,
+      snapshot: FastSyncGlobalSnapshot,
+    ): CustomDustWalletImplementation {
+      const coreWallet = loadCoreWalletFromGlobalSnapshot(
         secretKey,
         snapshot,
         CustomDustWalletImplementation.configuration.networkId,

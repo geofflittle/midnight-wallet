@@ -23,7 +23,7 @@
 // The wallet's subscription picks up `tail_events` past that block on its own
 // via `state.progress.appliedIndex`.
 
-import { DustLocalState, type DustSecretKey } from '@midnight-ntwrk/ledger-v8';
+import { DustLocalState, Event as LedgerEvent, type DustSecretKey } from '@midnight-ntwrk/ledger-v8';
 import { CoreWallet, PublicKey } from './CoreWallet.js';
 import type { NetworkId } from './types/ledger.js';
 
@@ -64,6 +64,66 @@ export const loadCoreWalletFromSnapshot = (
       // Seed the other cursors with `appliedIndex` so `isCompleteWithin(0n)`
       // doesn't immediately fire with stale zero values. Sync loop will
       // overwrite as it observes the live head.
+      highestRelevantWalletIndex: snapshot.appliedIndex,
+      highestIndex: snapshot.appliedIndex,
+      highestRelevantIndex: snapshot.appliedIndex,
+    },
+    snapshot.protocolVersion,
+    networkId,
+  );
+};
+
+/**
+ * Shape of a self-custody (zero-trust) fast-sync snapshot. The server
+ * does not learn the user's secret key.
+ *
+ * Server side: `GET /v1/fast-sync?kind=full-snapshot&owner=<pk>` returns
+ * a shared `no_collapse` `DustLocalState` (built server-side via
+ * `replayEventsNoCollapse`), plus owner-filtered `events`
+ * (genesis..snapshot_block) and `tailEvents` ((snapshot_block, head]).
+ *
+ * Client applies `state.replayPerWalletOnly(sk, events).replayEvents(sk,
+ * tail)` to specialize the shared state into a per-user view entirely
+ * locally. The server never sees `sk`.
+ */
+export type FastSyncGlobalSnapshot = {
+  /** tagged_serialize bytes of the shared no_collapse DustLocalState. */
+  readonly globalDustLocalState: Uint8Array;
+  /** tagged_serialize bytes of owner-filtered Events through snapshot_block. */
+  readonly events: readonly Uint8Array[];
+  /** tagged_serialize bytes of owner-filtered Events past snapshot_block. */
+  readonly tailEvents: readonly Uint8Array[];
+  /** Highest event_id applied after tail replay. Resume cursor. */
+  readonly appliedIndex: bigint;
+  /** Protocol version under which the snapshot was built. */
+  readonly protocolVersion: bigint;
+};
+
+/**
+ * Rehydrate a CoreWallet from a self-custody fast-sync snapshot.
+ *
+ * Pure function. The secret key is used only on the client — never
+ * transmitted. Applies the genesis-range events via
+ * `replayPerWalletOnly` (fast-path: pre-built merkle evidence is
+ * already in the shared tree) then tail events via `replayEvents`.
+ */
+export const loadCoreWalletFromGlobalSnapshot = (
+  secretKey: DustSecretKey,
+  snapshot: FastSyncGlobalSnapshot,
+  networkId: NetworkId,
+): CoreWallet => {
+  const globalState = DustLocalState.deserialize(snapshot.globalDustLocalState);
+  const preTailEvents = snapshot.events.map((b) => LedgerEvent.deserialize(b));
+  const tailEvents = snapshot.tailEvents.map((b) => LedgerEvent.deserialize(b));
+  const specialized = globalState.replayPerWalletOnly(secretKey, preTailEvents);
+  const finalState = specialized.replayEvents(secretKey, tailEvents);
+  const publicKey = PublicKey.fromSecretKey(secretKey);
+  return CoreWallet.restore(
+    finalState,
+    publicKey,
+    /* pendingTokens */ [],
+    {
+      appliedIndex: snapshot.appliedIndex,
       highestRelevantWalletIndex: snapshot.appliedIndex,
       highestIndex: snapshot.appliedIndex,
       highestRelevantIndex: snapshot.appliedIndex,
