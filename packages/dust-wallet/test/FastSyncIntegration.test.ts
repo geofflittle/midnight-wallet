@@ -28,16 +28,13 @@
 // `OWNER_HEX` — i.e. `/tmp/midnight-fastsync-state.bin` hydrated against
 // preview for that owner. See `crates/api-smoke/` for how to produce one.
 
-import { DustSecretKey, LedgerParameters } from '@midnight-ntwrk/ledger-v8';
+import { DustSecretKey } from '@midnight-ntwrk/ledger-v8';
 import { describe, expect, it } from 'vitest';
 import { DustWallet } from '../src/DustWallet.js';
 import type { FastSyncSnapshot } from '../src/v1/FastSync.js';
 import type { DefaultV1Configuration } from '../src/v1/V1Builder.js';
 import type { DefaultSyncConfiguration } from '../src/v1/Sync.js';
-import {
-  InMemoryTransactionHistoryStorage,
-  type NetworkId as AbstractionsNetworkId,
-} from '@midnight-ntwrk/wallet-sdk-abstractions';
+import { InMemoryTransactionHistoryStorage } from '@midnight-ntwrk/wallet-sdk-abstractions';
 import { WalletEntrySchema, mergeWalletEntries } from '@midnight-ntwrk/wallet-sdk-facade';
 
 const {
@@ -88,7 +85,7 @@ d('FastSync integration — DustWallet vs oracle', () => {
     const secretKey = DustSecretKey.fromSeed(hexToBytes(DUST_SK_HEX!));
 
     const config: DefaultV1Configuration & DefaultSyncConfiguration = {
-      networkId: NETWORK_ID as AbstractionsNetworkId.NetworkId,
+      networkId: NETWORK_ID,
       costParameters: { feeBlocksMargin: 5 },
       indexerClientConnection: {
         indexerHttpUrl: INDEXER_HTTP_URL,

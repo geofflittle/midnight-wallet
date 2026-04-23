@@ -28,11 +28,11 @@ import { CoreWallet, PublicKey } from './CoreWallet.js';
 import type { NetworkId } from './types/ledger.js';
 
 /**
- * Shape of a delegated fast-sync snapshot. Bytes are produced by
- * `DustLocalState.serialize()` (tagged_serialize) on the indexer side.
+ * Shape of a delegated fast-sync snapshot. Bytes are produced by `DustLocalState.serialize()` (tagged_serialize) on the
+ * indexer side.
  */
 export type FastSyncSnapshot = {
-  /** tagged_serialize bytes of a DustLocalState specific to `secretKey`. */
+  /** Tagged_serialize bytes of a DustLocalState specific to `secretKey`. */
   readonly dustLocalState: Uint8Array;
   /** Highest event id already applied into `dustLocalState`. Resume cursor. */
   readonly appliedIndex: bigint;
@@ -43,10 +43,9 @@ export type FastSyncSnapshot = {
 /**
  * Rehydrate a CoreWallet from a delegated fast-sync snapshot.
  *
- * Pure function. Does not touch any shared state. Caller is responsible for
- * passing the bytes into the matching secret key (server enforces owner
- * matching, but a mis-keyed snapshot would simply yield an empty wallet —
- * fail-safe, not fail-loud).
+ * Pure function. Does not touch any shared state. Caller is responsible for passing the bytes into the matching secret
+ * key (server enforces owner matching, but a mis-keyed snapshot would simply yield an empty wallet — fail-safe, not
+ * fail-loud).
  */
 export const loadCoreWalletFromSnapshot = (
   secretKey: DustSecretKey,
@@ -74,24 +73,21 @@ export const loadCoreWalletFromSnapshot = (
 };
 
 /**
- * Shape of a self-custody (zero-trust) fast-sync snapshot. The server
- * does not learn the user's secret key.
+ * Shape of a self-custody (zero-trust) fast-sync snapshot. The server does not learn the user's secret key.
  *
- * Server side: `GET /v1/fast-sync?kind=full-snapshot&owner=<pk>` returns
- * a shared `no_collapse` `DustLocalState` (built server-side via
- * `replayEventsNoCollapse`), plus owner-filtered `events`
- * (genesis..snapshot_block) and `tailEvents` ((snapshot_block, head]).
+ * Server side: `GET /v1/fast-sync?kind=full-snapshot&owner=<pk>` returns a shared `no_collapse` `DustLocalState` (built
+ * server-side via `replayEventsNoCollapse`), plus owner-filtered `events` (genesis..snapshot_block) and `tailEvents`
+ * ((snapshot_block, head]).
  *
- * Client applies `state.replayPerWalletOnly(sk, events).replayEvents(sk,
- * tail)` to specialize the shared state into a per-user view entirely
- * locally. The server never sees `sk`.
+ * Client applies `state.replayPerWalletOnly(sk, events).replayEvents(sk, tail)` to specialize the shared state into a
+ * per-user view entirely locally. The server never sees `sk`.
  */
 export type FastSyncGlobalSnapshot = {
-  /** tagged_serialize bytes of the shared no_collapse DustLocalState. */
+  /** Tagged_serialize bytes of the shared no_collapse DustLocalState. */
   readonly globalDustLocalState: Uint8Array;
-  /** tagged_serialize bytes of owner-filtered Events through snapshot_block. */
+  /** Tagged_serialize bytes of owner-filtered Events through snapshot_block. */
   readonly events: readonly Uint8Array[];
-  /** tagged_serialize bytes of owner-filtered Events past snapshot_block. */
+  /** Tagged_serialize bytes of owner-filtered Events past snapshot_block. */
   readonly tailEvents: readonly Uint8Array[];
   /** Highest event_id applied after tail replay. Resume cursor. */
   readonly appliedIndex: bigint;
@@ -102,10 +98,9 @@ export type FastSyncGlobalSnapshot = {
 /**
  * Rehydrate a CoreWallet from a self-custody fast-sync snapshot.
  *
- * Pure function. The secret key is used only on the client — never
- * transmitted. Applies the genesis-range events via
- * `replayPerWalletOnly` (fast-path: pre-built merkle evidence is
- * already in the shared tree) then tail events via `replayEvents`.
+ * Pure function. The secret key is used only on the client — never transmitted. Applies the genesis-range events via
+ * `replayPerWalletOnly` (fast-path: pre-built merkle evidence is already in the shared tree) then tail events via
+ * `replayEvents`.
  */
 export const loadCoreWalletFromGlobalSnapshot = (
   secretKey: DustSecretKey,
