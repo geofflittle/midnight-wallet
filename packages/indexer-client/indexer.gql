@@ -570,6 +570,14 @@ type Query {
   Get stake distribution with search and ordering.
   """
   stakeDistribution(limit: Int, offset: Int, search: String, orderByStakeDesc: Boolean): [StakeShare!]!
+  """
+  The latest delegated `DustLocalState` snapshot for the given owner public key, or `null` if none has been written yet.
+
+  Wallets feed `bytes` into the matching ledger materializer to skip re-applying every event from chain genesis. The
+  decoder has already verified `byteHash == sha256(bytes)` server-side; a version-gap or hash mismatch surfaces as a
+  server error rather than silently returning bytes a client cannot trust.
+  """
+  delegatedDustLocalStateSnapshot(ownerPublicKey: HexEncoded!): WalletSnapshot
 }
 
 """
@@ -1090,6 +1098,59 @@ type UnshieldedUtxo {
 }
 
 scalar ViewingKey
+
+"""
+A wallet-rehydrate snapshot row from the `wallet_snapshots` table.
+
+Wallets feed `bytes` into the matching ledger materializer to skip re-applying every event from chain genesis.
+"""
+type WalletSnapshot {
+  """
+  Storage discriminator for the snapshot kind.
+
+  Format: `"shared_dust_local_state"` or `"delegated_dust_local_state:<owner_pk_hex>"`. Round-trip-stable; callers
+  can parse it the same way the indexer does to recover the kind without an out-of-band schema.
+  """
+  kind: String!
+  """
+  Block height the snapshot reflects (the block whose ledger event at `appliedLedgerEventId` was the last one
+  applied).
+  """
+  blockHeight: Int!
+  """
+  `ledger_events.id` of the last event whose effect is reflected in `bytes`. Doubles as the snapshot's monotonic
+  cursor: when the indexer writes a newer snapshot for the same kind, it has a strictly larger value.
+  """
+  appliedLedgerEventId: Int!
+  """
+  Ledger protocol-version integer (e.g. `1000000` for V1.0).
+  """
+  protocolVersion: Int!
+  """
+  Ledger-version tag the snapshot was produced under (e.g. `"V8"`). Wallets must run a compatible ledger build to
+  deserialize `bytes`; an unknown tag here means this server's build is older than the snapshot.
+  """
+  ledgerVersion: String!
+  """
+  Serialization-contract version of the `bytes` payload. Bumped only when the materializer changes its on-the-wire
+  encoding in a non-compatible way; orthogonal to `ledgerVersion`.
+  """
+  schemaVersion: Int!
+  """
+  Tagged-serialize bytes the wallet feeds into the matching materializer. Hex-encoded over the wire.
+  """
+  bytes: HexEncoded!
+  """
+  `sha256(bytes)` as stored. Already verified server-side at read time; served here so clients can re-verify if they
+  want a defense-in-depth integrity check.
+  """
+  byteHash: HexEncoded!
+  """
+  Write-time wall-clock milliseconds since the UNIX epoch, stamped at the storage boundary by
+  `wallet-snapshot-indexer`. Clock-skew observability only — consistency does not depend on this field.
+  """
+  createdAt: Int!
+}
 
 """
 A zswap related ledger event.

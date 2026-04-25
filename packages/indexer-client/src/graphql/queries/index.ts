@@ -11,6 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 export * from './Connect.js';
+export * from './DelegatedDustLocalStateSnapshot.js';
 export * from './Disconnect.js';
 export * from './BlockHash.js';
 export * from './FetchTermsAndConditions.js';
